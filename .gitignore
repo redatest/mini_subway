@@ -44,3 +44,6 @@ desktop.ini
 *.aab
 *.unitypackage
 *.zip
+# Blender backups
+*.blend1
+*.blend2

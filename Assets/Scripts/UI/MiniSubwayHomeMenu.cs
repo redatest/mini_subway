@@ -4,11 +4,20 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Runtime-built Mini Subway home screen. All geometry is temporary placeholder
-/// content; replace the mannequin with the final rigged character prefab.
+/// Runtime-built Mini Subway home screen. The set is temporary placeholder geometry.
+/// The heroine uses the rigged prefab when heroPrefab is assigned (done by the scene generator),
+/// otherwise the primitive mannequin is kept as a fallback.
 /// </summary>
 public class MiniSubwayHomeMenu : MonoBehaviour
 {
+    [Header("Héroïne")]
+    [Tooltip("Prefab rigged et animé (Assets/Characters/Heroine/Prefabs/Heroine.prefab). Vide = mannequin provisoire.")]
+    [SerializeField] private GameObject heroPrefab;
+    [Tooltip("Échelle appliquée au prefab pour occuper la même place que l'ancien mannequin.")]
+    [SerializeField] private float heroScale = 1.45f;
+    [Tooltip("Orientation (Y) du prefab : 180 = face à la caméra du menu.")]
+    [SerializeField] private float heroYaw = 180f;
+
     private readonly Color navy = new Color(0.035f, 0.085f, 0.145f);
     private readonly Color panel = new Color(0.075f, 0.145f, 0.22f, 0.98f);
     private readonly Color orange = new Color(1f, 0.48f, 0.12f);
@@ -88,7 +97,17 @@ public class MiniSubwayHomeMenu : MonoBehaviour
             }
         }
         CreatePrimitive("Distant Station", PrimitiveType.Cube, new Vector3(0f, 3.2f, 48f), new Vector3(13f, 6.5f, 1.2f), wall, null);
-        BuildTemporaryHero();
+        if (heroPrefab != null) BuildHero();
+        else BuildTemporaryHero();
+    }
+
+    private void BuildHero()
+    {
+        GameObject hero = Instantiate(heroPrefab, new Vector3(0f, 0f, 2.2f), Quaternion.Euler(0f, heroYaw, 0f));
+        hero.name = "Heroine (menu)";
+        hero.transform.localScale = Vector3.one * heroScale;
+        HeroineAnimator heroAnimator = hero.GetComponent<HeroineAnimator>();
+        if (heroAnimator != null) heroAnimator.SetRunning(false); // Idle loop on the home screen
     }
 
     private void BuildTemporaryHero()
@@ -129,7 +148,7 @@ public class MiniSubwayHomeMenu : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
-        if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
+        if (FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
             new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.EventSystems.StandaloneInputModule));
     }
 
@@ -145,7 +164,7 @@ public class MiniSubwayHomeMenu : MonoBehaviour
         AddText(root, "PRÊTE À RELEVER LE DÉFI ?", 36, FontStyle.Bold, pale, new Vector2(0.06f, 0.68f), new Vector2(0.94f, 0.74f), TextAnchor.MiddleCenter);
         AddText(root, "Cours, observe et réagis au bon moment.", 23, FontStyle.Normal, pale, new Vector2(0.08f, 0.645f), new Vector2(0.92f, 0.685f), TextAnchor.MiddleCenter);
 
-        AddPanel(root, "Bottom glass panel", new Vector2(0.045f, 0.045f), new Vector2(0.955f, 0.39f), Vector2.zero, new Color(0.025f, 0.065f, 0.11f, 0.91f));
+        AddPanel(root, "Bottom glass panel", new Vector2(0.045f, 0.045f), new Vector2(0.955f, 0.39f), new Color(0.025f, 0.065f, 0.11f, 0.91f));
         AddText(root, "CHOISIS TON ACTIVITÉ", 23, FontStyle.Bold, muted, new Vector2(0.09f, 0.345f), new Vector2(0.91f, 0.38f), TextAnchor.MiddleLeft);
         AddButton(root, "JOUER", "Lancer le parcours", new Vector2(0.09f, 0.265f), new Vector2(0.91f, 0.335f), orange, navy, OnPlayClicked, 31);
         AddButton(root, "APPRENDRE LES COMMANDES", "4 gestes essentiels", new Vector2(0.09f, 0.17f), new Vector2(0.49f, 0.245f), new Color(0.12f, 0.24f, 0.34f), pale, ShowControls, 21);
@@ -268,7 +287,7 @@ public class MiniSubwayHomeMenu : MonoBehaviour
     private void AddInstructionRow(string command, string explanation, int index)
     {
         float top = 0.735f - index * 0.135f;
-        AddPanel(modal.transform, "Instruction row", new Vector2(0.07f, top - 0.105f), new Vector2(0.93f, top), Vector2.zero, new Color(0.11f, 0.20f, 0.28f, 1f));
+        AddPanel(modal.transform, "Instruction row", new Vector2(0.07f, top - 0.105f), new Vector2(0.93f, top), new Color(0.11f, 0.20f, 0.28f, 1f));
         AddText(modal.transform, command, 20, FontStyle.Bold, orange, new Vector2(0.10f, top - 0.075f), new Vector2(0.42f, top - 0.025f), TextAnchor.MiddleLeft);
         AddText(modal.transform, explanation, 16, FontStyle.Normal, pale, new Vector2(0.43f, top - 0.075f), new Vector2(0.90f, top - 0.025f), TextAnchor.MiddleLeft);
     }

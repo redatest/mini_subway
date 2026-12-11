@@ -18,9 +18,9 @@ Développer un jeu mobile Android 3D de type endless runner, original et inspir�
 
 ## Direction artistique du personnage
 
-Utiliser l'image de référence fournie par le propriétaire du projet comme guide visuel : héroïne stylisée 3D, cheveux bruns mi-longs, veste bleu marine, pantalon cargo noir, ceinture et accessoires discrets, bottes noires.
+Utiliser l'image de référence fournie par le propriétaire du projet comme guide visuel : héroïne stylisée cartoon, cheveux bruns attachés, robe marron taupe à pois blancs, col en dentelle blanche, chaussures assorties.
 
-L'image de référence n'est pas un modèle 3D. Ne pas fabriquer une fausse géométrie à partir d'une simple image ni prétendre qu'un sprite est un modèle riggé. Pour le prototype, utiliser un placeholder clairement identifié jusqu'à l'import d'un modèle 3D avec squelette et animations.
+L'image de référence n'est pas un modèle 3D. Ne pas prétendre qu'un sprite est un modèle riggé. Le modèle actuel est généré par `Tools/heroine/build_heroine.py` (Blender) : modifier ce script puis régénérer plutôt que retoucher les exports à la main. Détails et limites : docs/CHARACTER_HEROINE.md.
 
 ## Ordre de développement
 
@@ -42,6 +42,6 @@ Organiser les scripts sous Assets/Scripts/ par responsabilité : Player/, Gamepl
 - La génération de la scène se fait via le menu Unity Mini Subway > Créer la scène d'accueil, défini dans Assets/Editor/MiniSubwaySceneSetup.cs.
 - Le menu est en français, portrait, avec décor ferroviaire provisoire, bouton Jouer, apprentissage des commandes et défi de réflexes.
 - Conserver le comportement hors ligne et ne pas ajouter de dépendance réseau.
-- Le personnage construit avec des primitives est uniquement un placeholder ; le remplacer plus tard par un prefab 3D riggé fidèle à l'image de référence.
+- Le menu affiche le prefab `Assets/Characters/Heroine/Prefabs/Heroine.prefab` (champ `heroPrefab`, assigné par le générateur de scène). Le mannequin en primitives n'est qu'un secours si le prefab est absent.
 - Ne pas annoncer que le bouton Jouer lance le parcours tant que la scène Game et ses scripts n'existent pas. Actuellement, il affiche un message de transition si la scène Game est absente.
 - Toute évolution du menu doit rester utilisable sur écran tactile Android et être testée en orientation portrait.

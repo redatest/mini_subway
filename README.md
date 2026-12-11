@@ -6,7 +6,7 @@ Jeu mobile **Endless Runner 3D** développé avec Unity et C#.
 
 Le joueur contrôle une héroïne qui court automatiquement dans un environnement urbain ferroviaire. Le gameplay repose sur trois voies, l'évitement d'obstacles, les sauts, les glissades et la collecte de pièces.
 
-Le personnage principal prend comme référence visuelle l'image fournie par le propriétaire du projet : jeune femme stylisée en 3D, cheveux bruns mi-longs, veste bleu marine, pantalon cargo noir et bottes noires. Cette image est une référence artistique ; le jeu utilisera un véritable modèle 3D riggé et animé.
+Le personnage principal prend comme référence visuelle l'image fournie par le propriétaire du projet : héroïne stylisée cartoon, cheveux bruns attachés, robe marron taupe à pois blancs, col en dentelle blanche et chaussures assorties. Le modèle 3D riggé et animé est livré dans `Assets/Characters/Heroine/` (voir [docs/CHARACTER_HEROINE.md](docs/CHARACTER_HEROINE.md)).
 
 ## Cible
 
@@ -27,7 +27,7 @@ Le personnage principal prend comme référence visuelle l'image fournie par le 
 
 Le premier écran d'accueil est généré par script :
 - décor ferroviaire 3D provisoire ;
-- héroïne mannequin temporaire ;
+- héroïne 3D riggée animée en Idle (le mannequin en primitives reste en secours si le modèle est absent) ;
 - interface en français, format portrait ;
 - accès à l'apprentissage des quatre commandes ;
 - mini-défi de réflexes chronométré.
@@ -36,7 +36,7 @@ Consulter [docs/HOME_MENU.md](docs/HOME_MENU.md) pour les détails et la procéd
 
 ## Première version jouable (MVP)
 
-1. Personnage 3D final riggé et animé.
+1. Personnage 3D riggé et animé (Idle, Run, Jump, Slide, Left, Right livrés ; Hit/Fall à faire).
 2. Trois voies et déplacement gauche/droite.
 3. Saut et glissade.
 4. Obstacles avec détection de collision.
@@ -49,6 +49,6 @@ Consulter [docs/HOME_MENU.md](docs/HOME_MENU.md) pour les détails et la procéd
 
 Créer ou associer un projet Unity 3D à ce dépôt, puis conserver la structure Unity standard. Les dossiers Assets/, Packages/ et ProjectSettings/ doivent être versionnés ; les dossiers temporaires et les builds locaux sont ignorés par Git.
 
-Après ouverture dans Unity et compilation des scripts, utiliser le menu **Mini Subway > Créer la scène d'accueil**. La scène générée est Assets/Scenes/MainMenu.unity.
+Après ouverture dans Unity et compilation des scripts, utiliser le menu **Mini Subway > Créer la scène d'accueil** (il prépare aussi l'héroïne : matériau, Animator Controller, prefab). La scène générée est Assets/Scenes/MainMenu.unity.
 
 Voir [CLAUDE.md](CLAUDE.md), [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) et [docs/HOME_MENU.md](docs/HOME_MENU.md).

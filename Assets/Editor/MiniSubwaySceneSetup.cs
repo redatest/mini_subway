@@ -16,7 +16,16 @@ public static class MiniSubwaySceneSetup
 
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         GameObject root = new GameObject("Mini Subway Home Menu");
-        root.AddComponent<MiniSubwayHomeMenu>();
+        MiniSubwayHomeMenu menu = root.AddComponent<MiniSubwayHomeMenu>();
+
+        // Héroïne 3D : prefab rigged si le modèle est présent, sinon le menu garde le mannequin provisoire.
+        GameObject heroPrefab = HeroineSetup.EnsureHeroineAssets();
+        if (heroPrefab != null)
+        {
+            SerializedObject serializedMenu = new SerializedObject(menu);
+            serializedMenu.FindProperty("heroPrefab").objectReferenceValue = heroPrefab;
+            serializedMenu.ApplyModifiedPropertiesWithoutUndo();
+        }
         EditorSceneManager.SaveScene(scene, path);
 
         EditorBuildSettingsScene[] current = EditorBuildSettings.scenes;

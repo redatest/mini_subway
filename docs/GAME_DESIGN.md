@@ -27,11 +27,11 @@ Les commandes clavier équivalentes seront conservées dans l'éditeur Unity pou
 
 ## 4. Personnage
 
-Référence artistique : image fournie par le propriétaire du dépôt. Silhouette féminine stylisée, cheveux bruns mi-longs, veste bleu marine, pantalon cargo noir, ceinture/accessoires et bottes noires.
+Référence artistique : image fournie par le propriétaire du dépôt. Héroïne stylisée cartoon, cheveux bruns attachés, robe marron taupe à pois blancs, col en dentelle blanche, chaussures assorties. Voir docs/CHARACTER_HEROINE.md.
 
 Le personnage final doit être un asset 3D riggé, avec au minimum les animations suivantes : Idle/attente, Run/course, Jump/saut, Slide/glissade, Hit/collision et Fall/chute.
 
-Le premier prototype peut utiliser un mannequin temporaire ; le placeholder ne doit pas être présenté comme le personnage final.
+État : modèle riggé livré avec Idle, Run, Jump, Slide, Left et Right. Hit et Fall restent à produire.
 
 ## 5. Environnement
 

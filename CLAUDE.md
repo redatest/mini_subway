@@ -35,3 +35,13 @@ L'image de référence n'est pas un modèle 3D. Ne pas fabriquer une fausse géo
 ## Architecture C# cible
 
 Organiser les scripts sous Assets/Scripts/ par responsabilité : Player/, Gameplay/, World/, UI/ et Data/. Éviter un script monolithique qui gère tout le jeu. Les valeurs de gameplay réglables doivent être exposées dans l'Inspector ou des ScriptableObjects lorsque cela apporte un bénéfice réel.
+
+## Écran d'accueil
+
+- Le menu d'accueil est implémenté dans Assets/Scripts/UI/MiniSubwayHomeMenu.cs.
+- La génération de la scène se fait via le menu Unity Mini Subway > Créer la scène d'accueil, défini dans Assets/Editor/MiniSubwaySceneSetup.cs.
+- Le menu est en français, portrait, avec décor ferroviaire provisoire, bouton Jouer, apprentissage des commandes et défi de réflexes.
+- Conserver le comportement hors ligne et ne pas ajouter de dépendance réseau.
+- Le personnage construit avec des primitives est uniquement un placeholder ; le remplacer plus tard par un prefab 3D riggé fidèle à l'image de référence.
+- Ne pas annoncer que le bouton Jouer lance le parcours tant que la scène Game et ses scripts n'existent pas. Actuellement, il affiche un message de transition si la scène Game est absente.
+- Toute évolution du menu doit rester utilisable sur écran tactile Android et être testée en orientation portrait.

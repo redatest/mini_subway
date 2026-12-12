@@ -346,6 +346,9 @@ def head_point(lat_d, lon_d, s=1.0):
     if d.y < 0 and d.z < -0.3:  # soften chin forward
         y *= 1.0 - 0.10 * (-(d.z) - 0.3)
     z = d.z * HR[3]
+    if d.z > 0.2:  # fuller cranium
+        x *= 1.0 + 0.04 * (d.z - 0.2)
+        y *= 1.0 + 0.05 * (d.z - 0.2)
     return HC + Vector((x, y, z)) * s
 
 
@@ -406,8 +409,8 @@ def build_head():
         if up.z < 0:
             up = -up
         right = up.cross(n).normalized()
-        rx, ry, rz = 0.034, 0.045, 0.013
-        c = head_point(lat, lon) - n * 0.003
+        rx, ry, rz = 0.032, 0.042, 0.012
+        c = head_point(lat, lon) - n * 0.0055
 
         def euv(d):
             return region_uv(R_EYE, 0.5 + 0.5 * d.x, 0.5 + 0.5 * d.z)
@@ -418,7 +421,7 @@ def build_head():
         pts, nrm = [], []
         for k in range(9):
             a = math.radians(196 - 212 * k / 8)
-            lp = c + right * (math.cos(a) * rx * 1.08) + up * (math.sin(a) * ry * 1.04 + 0.004) + n * 0.010
+            lp = c + right * (math.cos(a) * rx * 1.06) + up * (math.sin(a) * ry * 1.02 + 0.003) + n * 0.009
             pts.append(lp)
             nrm.append(n)
         outer = right * s  # outer corner direction (away from nose)
@@ -461,8 +464,8 @@ def build_head():
 # ----------------------------------------------------------------------------
 # HAIR: curly cap pulled back (ears visible), high curly bun + scrunchie, curly wisps
 # ----------------------------------------------------------------------------
-HAIRLINE = [(-180, -60), (-140, -44), (-112, -6), (-96, 12), (-78, 12), (-62, 27), (-45, 33), (-22, 32), (0, 30),
-            (22, 32), (45, 33), (62, 27), (78, 12), (96, 12), (112, -6), (140, -44), (180, -60)]
+HAIRLINE = [(-180, -60), (-140, -44), (-112, -6), (-96, 10), (-76, 12), (-62, 26), (-44, 35), (-20, 37), (0, 34),
+            (20, 37), (44, 35), (62, 26), (76, 12), (96, 10), (112, -6), (140, -44), (180, -60)]
 
 
 def hairline_lat(lon):
@@ -499,7 +502,7 @@ def helix(part, start, axis, length, radius, turns, thick, uv=("region", R_HAIR)
 
 
 def build_hair():
-    cap = Part("HairCap", rigid("Head"), solidify=0.010)
+    cap = Part("HairCap", rigid("Head"), solidify=0.005)
     nlon, nt = 44, 12
     lons = [-180 + 360 * j / nlon for j in range(nlon)]
     rows = []
@@ -508,7 +511,7 @@ def build_hair():
         ring = []
         for lo in lons:
             la = lerp(hairline_lat(lo), 89.0, t)
-            sc = 1.006 + 0.060 * smoothstep(0.0, 0.55, t) + 0.022 * smoothstep(0.4, 1.0, t)
+            sc = 0.996 + 0.070 * smoothstep(0.0, 0.55, t) + 0.022 * smoothstep(0.4, 1.0, t)
             sc += 0.008 * curl_noise(la, lo) * smoothstep(0.04, 0.25, t)
             ring.append(head_point(la, lo, sc))
         rows.append(ring)
@@ -518,6 +521,19 @@ def build_hair():
 
     grid_part(cap, rows, uvf, closed=True, cap_end=(head_point(90, 0, 1.105), region_uv(R_HAIR, 0.5, 1.0)))
     PARTS.append(cap)
+
+    strands = Part("HairStrands", rigid("Head"))
+    rng0 = random.Random(5)
+    for lo in range(-66, 67, 9):
+        lo2 = lo + rng0.uniform(-3, 3)
+        la0 = hairline_lat(lo2) + 2.0
+        path = [(la0, lo2), (la0 + 12, lo2 * 0.85), (la0 + 28, lo2 * 0.6), (min(80, la0 + 46), lo2 * 0.3)]
+        pts = [head_point(la, lo_, 1.004 + 0.058 * smoothstep(0, 1, k / 3)) for k, (la, lo_) in enumerate(path)]
+        nrm = [head_normal(la, lo_) for la, lo_ in path]
+        w = rng0.uniform(0.014, 0.020)
+        tube(strands, pts, [w * 0.15, w * 0.8, w * 0.9, w * 0.4], sections=6, samples=10,
+             uv_mode=("region", R_HAIR), flat=0.30, normals=nrm)
+    PARTS.append(strands)
 
     # high curly bun: core + clustered curls + a few springy curls on top
     bun = Part("HairBun", rigid("Head"))

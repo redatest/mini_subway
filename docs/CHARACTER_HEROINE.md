@@ -31,7 +31,7 @@ Le modèle est construit procéduralement : la ressemblance avec l'illustration 
 ## Caractéristiques techniques (mesurées sur l'export)
 
 - Hauteur 1,52 m chignon compris, origine au sol entre les pieds, regard vers +Z dans Unity (-Y dans Blender).
-- 1 mesh skinné, 1 matériau, 1 texture → 1 draw call. 15 346 sommets, 30 366 triangles.
+- 1 mesh skinné, 1 matériau, 1 texture → 1 draw call. 16 276 sommets, 32 166 triangles.
 - Au plus 4 influences d'os par sommet (compatible `Bone4` / mobile).
 - Squelette humanoïde de 22 os, noms Unity (`Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `Left/RightShoulder`, `UpperArm`, `LowerArm`, `Hand`, `UpperLeg`, `LowerLeg`, `Foot`, `Toes`). Le chignon est rigide sur la tête. Pose de repos en T.
 - Validation glTF (Khronos glTF-Validator) : 0 erreur, 1 avertissement `NODE_SKINNED_MESH_NON_ROOT` (sans effet, mesh enfant de l'armature).
@@ -80,5 +80,5 @@ Options : `--no-render` (sans aperçus), `--samples N`.
 - Robe et jupe sont animées par le squelette (pas de simulation de tissu) : légères interpénétrations possibles en course et en glissade.
 - Mapping Humanoid et rendu dans Unity **non testés dans l'éditeur Unity** (indisponible dans l'environnement de génération). À vérifier : avatar valide (Configure Avatar), orientation et taille dans le menu (`heroYaw`, `heroScale`).
 - Génération Meshy (image → 3D) essayée : refusée par l'API sur l'offre gratuite. Une version Meshy serait plus fidèle à l'illustration ; le prefab, l'Animator Controller et les réglages d'import resteraient utilisables avec un FBX humanoïde de remplacement.
-- Écarts visibles avec l'illustration : tête plus sphérique, ligne frontale des cheveux nette (effet « casque »), yeux plus graphiques, pois légèrement ovales sur la jupe évasée (perspective).
+- Écarts visibles avec l'illustration : tête plus sphérique, petites mèches régulières sur la ligne frontale, yeux plus graphiques (contour clair), pois légèrement ovales sur la jupe évasée (perspective).
 - Animations Hit/Fall du Game Design Document non encore réalisées.

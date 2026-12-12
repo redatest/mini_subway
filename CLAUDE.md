@@ -40,7 +40,9 @@ Organiser les scripts sous Assets/Scripts/ par responsabilité : Player/, Gamepl
 
 - Le menu d'accueil est implémenté dans Assets/Scripts/UI/MiniSubwayHomeMenu.cs.
 - La génération de la scène se fait via le menu Unity Mini Subway > Créer la scène d'accueil, défini dans Assets/Editor/MiniSubwaySceneSetup.cs.
-- Le menu est en français, portrait, avec décor ferroviaire provisoire, bouton Jouer, apprentissage des commandes et défi de réflexes.
+- Le menu est en français, portrait, dans le style de Art/Characters/Heroine/Reference/concept_home_screen.png : gare ensoleillée en primitives, carte joueur, pièces, réglages, logo, bouton Jouer, apprentissage des commandes, défi de réflexes et « Mes résultats ».
+- Les sprites d'interface sont générés par `Tools/ui/build_home_ui.py` dans `Assets/Resources/MiniSubwayUI/` : modifier le script puis régénérer. Les textes restent des `Text` uGUI (police Lilita One, OFL).
+- La progression hors ligne (pièces, niveau, résultats des réflexes, son) passe par `Assets/Scripts/Data/MiniSubwayProgress.cs` (PlayerPrefs). Ne pas afficher de valeurs fictives.
 - Conserver le comportement hors ligne et ne pas ajouter de dépendance réseau.
 - Le menu affiche le prefab `Assets/Characters/Heroine/Prefabs/Heroine.prefab` (champ `heroPrefab`, assigné par le générateur de scène). Le mannequin en primitives n'est qu'un secours si le prefab est absent.
 - Ne pas annoncer que le bouton Jouer lance le parcours tant que la scène Game et ses scripts n'existent pas. Actuellement, il affiche un message de transition si la scène Game est absente.

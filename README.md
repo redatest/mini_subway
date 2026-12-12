@@ -25,12 +25,13 @@ Le personnage principal prend comme référence visuelle l'image fournie par le 
 
 ## Écran d'accueil actuel
 
-Le premier écran d'accueil est généré par script :
-- décor ferroviaire 3D provisoire ;
-- héroïne 3D riggée animée en Idle (le mannequin en primitives reste en secours si le modèle est absent) ;
-- interface en français, format portrait ;
-- accès à l'apprentissage des quatre commandes ;
-- mini-défi de réflexes chronométré.
+L'écran d'accueil est généré par script, dans le style de l'illustration de référence :
+- gare ensoleillée en 3D (quai, auvent, horloge, train, immeubles) avec pièces qui défilent ;
+- héroïne 3D riggée qui court sur place (le mannequin en primitives reste en secours si le modèle est absent) ;
+- interface en français, format portrait : carte joueur, pièces, réglages, logo, bouton JOUER, astuce ;
+- apprentissage des quatre commandes, défi réflexes de 20 secondes et « Mes résultats » (sauvegarde hors ligne).
+
+![Aperçu approximatif de l'accueil](docs/images/home_menu_preview.jpg)
 
 Consulter [docs/HOME_MENU.md](docs/HOME_MENU.md) pour les détails et la procédure de génération de la scène.
 

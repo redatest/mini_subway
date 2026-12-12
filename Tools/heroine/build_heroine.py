@@ -1537,6 +1537,15 @@ def main():
         look_at(cam, (1.6, -4.4, 1.0), (0, 0, 0.85))
         render(os.path.join(OUT_DOC, "heroine_tpose.png"), (1000, 900))
         arm.data.pose_position = "POSE"
+        # home-screen pose (Run, transparent background) used by Tools/ui/build_home_ui.py mock-up
+        arm.animation_data.action = bpy.data.actions["Run"]
+        sc.frame_set(5)
+        ground.hide_render = True
+        sc.render.film_transparent = True
+        look_at(cam, (0.9, -3.7, 1.05), (0, 0, 0.72))
+        render(os.path.join(OUT_DOC, "heroine_menu_pose.png"), (640, 1000))
+        sc.render.film_transparent = False
+        ground.hide_render = False
         # animation sheets
         shots = []
         for name, frames in (("Idle", [0, 18, 36, 54]), ("Run", [0, 5, 10, 15]), ("Jump", [0, 5, 11, 22]),

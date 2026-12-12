@@ -47,3 +47,5 @@ desktop.ini
 # Blender backups
 *.blend1
 *.blend2
+__pycache__/
+*.pyc

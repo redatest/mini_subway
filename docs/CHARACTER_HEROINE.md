@@ -4,15 +4,15 @@
 
 ## Direction artistique
 
-Héroïne stylisée cartoon, proportions « grosse tête » adaptées à la lecture sur mobile :
+Petite fille stylisée cartoon (proportions de tout-petit, environ 4 têtes) d'après l'illustration de référence `Art/Characters/Heroine/Reference/concept_home_screen.png` :
 
-- cheveux bruns attachés en queue-de-cheval (élastique), frange balayée sur le côté, mèches encadrant le visage ;
-- visage cartoon : grands yeux bruns texturés avec reflets, cils, sourcils, petit nez, sourire, joues rosées ;
-- robe marron taupe à pois blancs : corsage, manches ballon, jupe évasée avec plis, fine ceinture et nœud dans le dos ;
-- col Claudine en dentelle blanche, dentelle aux manches et à l'ourlet ;
-- chaussures babies assorties (taupe, bride et bouton).
+- cheveux bruns bouclés tirés en arrière, chignon bouclé haut avec chouchou rose, anglaises devant les oreilles et petites boucles sur le front et la nuque ;
+- visage rond aux joues pleines : grands yeux bruns, cils, sourcils fins, petit nez, lèvres roses, joues rosées ;
+- robe marron taupe à pois blancs sans manches : bouton nacré, taille marquée avec nœud dans le dos, jupe froncée ;
+- grand col Claudine en dentelle blanche, large volant de dentelle à l'ourlet ;
+- sandales babies taupe tressées, bride et liseré crème.
 
-La photographie de référence n'est pas présente dans le dépôt : le modèle a été construit d'après la description ci-dessus et le prototype de `Tools/generate_heroine.py` (palette reprise). À comparer avec la photo et à ajuster dans `Tools/heroine/build_heroine.py` (couleurs `COL`, formes, coiffure).
+Le modèle est construit procéduralement : la ressemblance avec l'illustration est volontairement stylisée, pas identique (voir Limites).
 
 ## Fichiers
 
@@ -30,17 +30,17 @@ La photographie de référence n'est pas présente dans le dépôt : le modèle 
 
 ## Caractéristiques techniques (mesurées sur l'export)
 
-- Hauteur 1,64 m, origine au sol entre les pieds, regard vers +Z dans Unity (-Y dans Blender).
-- 1 mesh skinné, 1 matériau, 1 texture → 1 draw call. 12 147 sommets, 24 080 triangles.
+- Hauteur 1,52 m chignon compris, origine au sol entre les pieds, regard vers +Z dans Unity (-Y dans Blender).
+- 1 mesh skinné, 1 matériau, 1 texture → 1 draw call. 15 346 sommets, 30 366 triangles.
 - Au plus 4 influences d'os par sommet (compatible `Bone4` / mobile).
-- Squelette humanoïde de 24 os, noms Unity (`Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `Left/RightShoulder`, `UpperArm`, `LowerArm`, `Hand`, `UpperLeg`, `LowerLeg`, `Foot`, `Toes`) + `Ponytail1/2` pour la queue-de-cheval. Pose de repos en T.
+- Squelette humanoïde de 22 os, noms Unity (`Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `Left/RightShoulder`, `UpperArm`, `LowerArm`, `Hand`, `UpperLeg`, `LowerLeg`, `Foot`, `Toes`). Le chignon est rigide sur la tête. Pose de repos en T.
 - Validation glTF (Khronos glTF-Validator) : 0 erreur, 1 avertissement `NODE_SKINNED_MESH_NON_ROOT` (sans effet, mesh enfant de l'armature).
 
 ## Animations (30 i/s, sur place)
 
 | Clip | Images | Boucle | Remarque |
 |---|---|---|---|
-| Idle | 72 (2,4 s) | oui | respiration, balancement de tête et de queue-de-cheval |
+| Idle | 72 (2,4 s) | oui | respiration, balancement de tête |
 | Run | 20 (0,67 s) | oui | 2 foulées, bras opposés, rebond du bassin |
 | Jump | 27 | non | appel, impulsion, groupé, réception. La hauteur du saut est gérée par le code. |
 | Slide | 32 | non | descente (8 images), glissade jambe tendue maintenue (images 8 à 24), relevé |
@@ -78,5 +78,7 @@ Options : `--no-render` (sans aperçus), `--samples N`.
 
 - Personnage généré procéduralement (formes analytiques, pas de sculpture) : qualité « prototype avancé », pas celle d'un modèle réalisé par un artiste 3D. Mains en moufle (pas de doigts articulés), pas d'expressions faciales (pas de blendshapes).
 - Robe et jupe sont animées par le squelette (pas de simulation de tissu) : légères interpénétrations possibles en course et en glissade.
-- Mapping Humanoid et rendu dans Unity **non testés dans l'éditeur Unity** (indisponible dans l'environnement de génération). À vérifier : avatar valide (Configure Avatar), sens de la queue-de-cheval (os non humanoïdes), orientation dans le menu (`heroYaw`).
+- Mapping Humanoid et rendu dans Unity **non testés dans l'éditeur Unity** (indisponible dans l'environnement de génération). À vérifier : avatar valide (Configure Avatar), orientation et taille dans le menu (`heroYaw`, `heroScale`).
+- Génération Meshy (image → 3D) essayée : refusée par l'API sur l'offre gratuite. Une version Meshy serait plus fidèle à l'illustration ; le prefab, l'Animator Controller et les réglages d'import resteraient utilisables avec un FBX humanoïde de remplacement.
+- Écarts visibles avec l'illustration : tête plus sphérique, ligne frontale des cheveux nette (effet « casque »), yeux plus graphiques, pois légèrement ovales sur la jupe évasée (perspective).
 - Animations Hit/Fall du Game Design Document non encore réalisées.

@@ -12,7 +12,7 @@ Le menu est généré au lancement par MiniSubwayHomeMenu.cs. Il utilise l'inter
 - Héroïne 3D riggée (prefab `Heroine`) jouant l'animation Idle ; mannequin en primitives utilisé seulement si le prefab est absent.
 - Interface et consignes en français.
 
-Réglages dans l'Inspector du composant `MiniSubwayHomeMenu` : `heroPrefab`, `heroScale` (1,45 pour occuper la place de l'ancien mannequin), `heroYaw` (180 = face caméra).
+Réglages dans l'Inspector du composant `MiniSubwayHomeMenu` : `heroPrefab`, `heroScale` (1,6 pour occuper la place de l'ancien mannequin), `heroYaw` (180 = face caméra).
 
 ## Fonctions
 

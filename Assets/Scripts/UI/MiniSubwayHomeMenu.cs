@@ -14,7 +14,7 @@ public class MiniSubwayHomeMenu : MonoBehaviour
     [Tooltip("Prefab rigged et animé (Assets/Characters/Heroine/Prefabs/Heroine.prefab). Vide = mannequin provisoire.")]
     [SerializeField] private GameObject heroPrefab;
     [Tooltip("Échelle appliquée au prefab pour occuper la même place que l'ancien mannequin.")]
-    [SerializeField] private float heroScale = 1.45f;
+    [SerializeField] private float heroScale = 1.6f;
     [Tooltip("Orientation (Y) du prefab : 180 = face à la caméra du menu.")]
     [SerializeField] private float heroYaw = 180f;
 

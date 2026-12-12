@@ -75,12 +75,12 @@ R_SHOE = (1280, 768, 1536, 1024)
 PPM = 700.0  # texels per metre for fabric regions (dress + sleeves)
 
 COL = {  # sRGB 0-255
-    "skin": (234, 186, 156), "brow": (60, 33, 24), "mouth": (156, 72, 70), "sole": (58, 43, 38),
-    "belt": (92, 66, 58), "lash": (34, 22, 19), "white": (246, 241, 230), "tie": (120, 90, 84),
+    "skin": (241, 196, 168), "lip": (214, 124, 118), "strap": (238, 228, 214), "brow": (60, 33, 24), "mouth": (156, 72, 70), "sole": (206, 186, 166),
+    "belt": (92, 66, 58), "lash": (34, 22, 19), "white": (246, 241, 230), "tie": (214, 158, 170),
     "nose": (226, 168, 140), "button": (226, 214, 196),
-    "dress": (126, 97, 90), "dot": (247, 243, 232), "shoe": (100, 73, 64),
+    "dress": (146, 110, 100), "dot": (248, 245, 238), "shoe": (158, 124, 112),
 }
-SWATCH_ORDER = ["skin", "brow", "mouth", "sole", "belt", "lash", "white", "tie", "nose", "button"]
+SWATCH_ORDER = ["skin", "brow", "mouth", "sole", "belt", "lash", "white", "tie", "nose", "button", "lip", "strap"]
 SWATCH_SIZE = 64
 
 
@@ -107,8 +107,6 @@ BONES = {
     "UpperChest": ((0, 0, 1.10), (0, 0, 1.18), "Chest"),
     "Neck": ((0, 0.003, 1.18), (0, 0.005, 1.29), "UpperChest"),
     "Head": ((0, 0.005, 1.29), (0, 0.005, 1.62), "Neck"),
-    "Ponytail1": ((0, 0.20, 1.47), (0, 0.25, 1.36), "Head"),
-    "Ponytail2": ((0, 0.25, 1.36), (0, 0.235, 1.20), "Ponytail1"),
 }
 _SIDE = {
     "Shoulder": ((0.025, 0, 1.155), (0.13, 0, 1.155), "UpperChest"),
@@ -312,6 +310,21 @@ def ellipsoid(part, center, radii, axes=None, rings=10, sections=14, uv_fn=None,
                      cap_end=(top, uv_fn(Vector((0, 0, 1))) if uv_fn else swatch_uv("skin")))
 
 
+# Toddler proportions: everything is modelled on an adult-like layout, then the legs and
+# pelvis band (z 0.10..0.84) are compressed. Applied identically to vertices and bones.
+LEG_K = 0.75
+Z_ANKLE, Z_HIP = 0.10, 0.84
+
+
+def body_remap(v):
+    v = Vector(v)
+    if v.z > Z_HIP:
+        v.z -= (Z_HIP - Z_ANKLE) * (1 - LEG_K)
+    elif v.z > Z_ANKLE:
+        v.z = Z_ANKLE + (v.z - Z_ANKLE) * LEG_K
+    return v
+
+
 def rigid(bone):
     return lambda p: {bone: 1.0}
 
@@ -319,14 +332,15 @@ def rigid(bone):
 # ----------------------------------------------------------------------------
 # HEAD (analytic shape so features can be placed on its surface)
 # ----------------------------------------------------------------------------
-HC = Vector((0, 0.0, 1.445))
+HC = Vector((0, 0.0, 1.420))
 HR = (0.165, 0.148, 0.158, 0.178)  # x, y-front, y-back, z
 
 
 def head_point(lat_d, lon_d, s=1.0):
     lat, lon = math.radians(lat_d), math.radians(lon_d)
     d = Vector((math.cos(lat) * math.sin(lon), -math.cos(lat) * math.cos(lon), math.sin(lat)))
-    chin = 1.0 - 0.24 * (max(0.0, -d.z) ** 2)  # narrower jaw
+    chin = 1.0 - 0.13 * (max(0.0, -d.z) ** 2)  # soft toddler jaw
+    chin *= 1.0 + 0.05 * math.exp(-((d.z + 0.35) / 0.25) ** 2) * max(0.0, -d.y)  # full cheeks
     x = d.x * HR[0] * chin
     y = d.y * (HR[1] if d.y < 0 else HR[2])
     if d.y < 0 and d.z < -0.3:  # soften chin forward
@@ -413,7 +427,7 @@ def build_head():
         else:
             pts.insert(0, pts[0] + outer * 0.010 + up * 0.007)
         nrm.append(n)
-        tube(lashes, pts, [0.0015, 0.004, 0.0048, 0.0048, 0.0045, 0.0045, 0.0045, 0.0042, 0.003, 0.0012],
+        tube(lashes, pts, [0.0010, 0.0028, 0.0034, 0.0034, 0.0032, 0.0032, 0.0032, 0.0030, 0.0022, 0.0008],
              sections=5, samples=14, uv_mode=("swatch", "lash"), flat=0.55, normals=nrm)
         # eyebrow
         bp, bn = [], []
@@ -422,7 +436,7 @@ def build_head():
             la = 15.5 + 3.0 * math.sin(math.pi * k / 4) - 1.2 * k / 4
             bp.append(head_point(la, lo, 1.0) + head_normal(la, lo) * 0.004)
             bn.append(head_normal(la, lo))
-        tube(lashes, bp, [0.0025, 0.0045, 0.0045, 0.0035, 0.0015], sections=5, samples=8,
+        tube(lashes, bp, [0.0015, 0.0030, 0.0030, 0.0024, 0.0010], sections=5, samples=8,
              uv_mode=("swatch", "brow"), flat=0.5, normals=bn)
     PARTS.append(eyes)
     PARTS.append(lashes)
@@ -432,19 +446,23 @@ def build_head():
     mp, mn = [], []
     for k in range(7):
         t = -1 + 2 * k / 6
-        lo, la = 10.5 * t, -24.0 + 2.8 * (t * t)
+        lo, la = 7.5 * t, -24.2 + 1.2 * (t * t)
         mp.append(head_point(la, lo) + head_normal(la, lo) * 0.002)
         mn.append(head_normal(la, lo))
-    tube(mouth, mp, [0.0015, 0.0032, 0.004, 0.0042, 0.004, 0.0032, 0.0015], sections=6, samples=18,
+    tube(mouth, mp, [0.0010, 0.0020, 0.0026, 0.0028, 0.0026, 0.0020, 0.0010], sections=6, samples=18,
          uv_mode=("swatch", "mouth"), flat=0.6, normals=mn)
+    for la, rad, sc in ((-21.8, (0.015, 0.0055, 0.0045), 0.985), (-26.6, (0.013, 0.0065, 0.0050), 0.985)):
+        n = head_normal(la, 0)
+        ellipsoid(mouth, head_point(la, 0, sc), rad, axes=(Vector((1, 0, 0)), -n, n.cross(Vector((1, 0, 0)))),
+                  rings=6, sections=12, uv_fn=lambda d: swatch_uv("lip"))
     PARTS.append(mouth)
 
 
 # ----------------------------------------------------------------------------
-# HAIR: cap (hairline follows a smooth curve), fringe, side locks, ponytail + tie
+# HAIR: curly cap pulled back (ears visible), high curly bun + scrunchie, curly wisps
 # ----------------------------------------------------------------------------
-HAIRLINE = [(-180, -62), (-140, -42), (-110, -10), (-92, 3), (-60, 19), (-30, 29), (0, 33),
-            (30, 29), (60, 19), (92, 3), (110, -10), (140, -42), (180, -62)]
+HAIRLINE = [(-180, -60), (-140, -44), (-112, -6), (-96, 12), (-78, 12), (-62, 27), (-45, 33), (-22, 32), (0, 30),
+            (22, 32), (45, 33), (62, 27), (78, 12), (96, 12), (112, -6), (140, -44), (180, -60)]
 
 
 def hairline_lat(lon):
@@ -453,87 +471,110 @@ def hairline_lat(lon):
     return float(np.interp(lon, xs, ys))
 
 
-TIE = head_point(14, 180, 1.07)
+BUN_LAT, BUN_LON = 52.0, 176.0
+
+
+def curl_noise(la, lo):
+    a, b = math.radians(la), math.radians(lo)
+    return (math.sin(b * 15 + 3.0 * math.sin(a * 5.0)) * math.sin(a * 11 + 2.0 * math.cos(b * 7.0))
+            + 0.5 * math.sin(b * 31 + a * 17))
+
+
+def helix(part, start, axis, length, radius, turns, thick, uv=("region", R_HAIR)):
+    axis = Vector(axis).normalized()
+    u = axis.cross(Vector((0, 0, 1)))
+    if u.length < 1e-3:
+        u = axis.cross(Vector((1, 0, 0)))
+    u.normalize()
+    v = axis.cross(u)
+    pts = []
+    n = max(8, int(turns * 10))
+    for k in range(n + 1):
+        t = k / n
+        a = TAU * turns * t
+        r = radius * (0.35 + 0.65 * min(1.0, t * 3))
+        pts.append(Vector(start) + axis * length * t + (u * math.cos(a) + v * math.sin(a)) * r)
+    tube(part, pts, [thick * 0.8, thick, thick, thick * 0.85, thick * 0.3], sections=5, samples=n * 2,
+         uv_mode=uv)
 
 
 def build_hair():
     cap = Part("HairCap", rigid("Head"), solidify=0.010)
-    nlon, nt = 40, 11
+    nlon, nt = 44, 12
     lons = [-180 + 360 * j / nlon for j in range(nlon)]
     rows = []
     for i in range(nt):
         t = i / nt
         ring = []
         for lo in lons:
-            la0 = hairline_lat(lo)
-            la = lerp(la0, 89.0, t)
-            s = 1.014 + 0.075 * smoothstep(0.0, 0.30, t) + 0.025 * smoothstep(0.3, 1.0, t)
-            groove = 0.006 * (0.5 + 0.5 * math.cos(math.radians(lo) * 18)) * smoothstep(0.03, 0.25, t) * (1 - t)
-            ring.append(head_point(la, lo, s + groove))
+            la = lerp(hairline_lat(lo), 89.0, t)
+            sc = 1.006 + 0.060 * smoothstep(0.0, 0.55, t) + 0.022 * smoothstep(0.4, 1.0, t)
+            sc += 0.008 * curl_noise(la, lo) * smoothstep(0.04, 0.25, t)
+            ring.append(head_point(la, lo, sc))
         rows.append(ring)
 
     def uvf(i, j, fi, fj):
         return region_uv(R_HAIR, (j / nlon) % 1.0001, i / nt)
 
-    grid_part(cap, rows, uvf, closed=True, cap_end=(head_point(90, 0, 1.114), region_uv(R_HAIR, 0.5, 1.0)))
+    grid_part(cap, rows, uvf, closed=True, cap_end=(head_point(90, 0, 1.105), region_uv(R_HAIR, 0.5, 1.0)))
     PARTS.append(cap)
 
-    # side-swept fringe: flattened tapered locks lying on the forehead
-    fr = Part("Fringe", rigid("Head"))
-    locks = [
-        [(62, 18), (52, 4), (44, -14), (36, -34), (27, -50)],
-        [(66, 8), (55, -6), (46, -22), (38, -38), (33, -48)],
-        [(64, 30), (52, 22), (42, 8), (34, -6), (31, -14)],
-        [(60, -30), (48, -42), (36, -55), (24, -66), (14, -70)],
-        [(56, 40), (45, 36), (35, 30), (27, 22)],
-    ]
-    for li, lock in enumerate(locks):
-        pts = [head_point(la, lo, 1.075 - 0.025 * (k / len(lock))) for k, (la, lo) in enumerate(lock)]
-        nrm = [head_normal(la, lo) for la, lo in lock]
-        w = 0.022 if li < 3 else 0.018
-        radii = [w * 0.7, w, w * 0.95, w * 0.6, w * 0.12][:len(lock)]
-        radii[-1] = w * 0.1
-        tube(fr, pts, radii, sections=6, samples=10, uv_mode=("region", R_HAIR), flat=0.28, normals=nrm)
-    # face-framing side locks in front of the ears
-    for s in (1, -1):
-        lock = [(16, s * 76), (0, s * 80), (-14, s * 82), (-28, s * 80)]
-        pts = [head_point(la, lo, sc) for (la, lo), sc in zip(lock, (1.03, 1.05, 1.07, 1.07))]
-        pts[-1] = pts[-1] + Vector((0, -0.012, 0))
-        nrm = [head_normal(la, lo) for la, lo in lock]
-        tube(fr, pts, [0.020, 0.019, 0.013, 0.002], sections=6, samples=10, uv_mode=("region", R_HAIR),
-             flat=0.4, normals=nrm)
-    PARTS.append(fr)
+    # high curly bun: core + clustered curls + a few springy curls on top
+    bun = Part("HairBun", rigid("Head"))
+    n_bun = head_normal(BUN_LAT, BUN_LON)
+    base = head_point(BUN_LAT, BUN_LON, 1.08)
+    core = base + n_bun * 0.050
 
-    # ponytail: three twisted clumps from the tie
-    pt = Part("Ponytail", lambda p: seg_blend(p, ["Head", "Ponytail1", "Ponytail2"], sigma=0.03))
-    spine = [TIE, TIE + Vector((0, 0.05, -0.012)), Vector((0, 0.255, 1.40)), Vector((0, 0.258, 1.31)),
-             Vector((0, 0.24, 1.23)), Vector((0, 0.215, 1.175))]
-    for k in range(3):
-        ang = TAU * k / 3
-        pts = []
-        for i, sp in enumerate(spine):
-            t = i / (len(spine) - 1)
-            off = 0.016 * math.sin(math.pi * min(1, t * 1.3)) + 0.004
-            a = ang + 2.2 * t
-            pts.append(sp + Vector((math.cos(a) * off, math.sin(a) * off * 0.6, 0)))
-        radii = [0.022, 0.030, 0.034, 0.028, 0.017, 0.003]
-        tube(pt, pts, radii, sections=8, samples=16, uv_mode=("region", R_HAIR), twist=1.2)
-    PARTS.append(pt)
+    def huv(d):
+        return region_uv(R_HAIR, math.atan2(d.y, d.x) / TAU + 0.5, 0.5 + 0.5 * d.z)
 
-    # hair tie (torus around the base of the ponytail)
+    ellipsoid(bun, core, (0.062, 0.058, 0.054), rings=10, sections=16, uv_fn=huv)
+    rng = random.Random(11)
+    t1 = n_bun.cross(Vector((1, 0, 0))).normalized()
+    t2 = n_bun.cross(t1).normalized()
+    for k in range(16):
+        a = TAU * k / 16 + rng.uniform(-0.2, 0.2)
+        el = rng.uniform(-0.15, 0.95)
+        d = (t1 * math.cos(a) + t2 * math.sin(a)) * math.cos(el) + n_bun * math.sin(el)
+        r = rng.uniform(0.024, 0.036)
+        ellipsoid(bun, core + d * 0.052, (r, r * 0.9, r * 0.85), axes=(d.cross(n_bun).normalized() if d.cross(n_bun).length > 1e-3 else t1, n_bun, d),
+                  rings=7, sections=10, uv_fn=huv)
+    for k in range(5):
+        a = TAU * k / 5 + 0.4
+        d = (t1 * math.cos(a) + t2 * math.sin(a)) * 0.55 + n_bun * 0.85
+        helix(bun, core + d * 0.06, d, 0.035, 0.008, 1.6, 0.0045)
+    PARTS.append(bun)
+
+    # scrunchie (gathered pink fabric ring) at the base of the bun
     tie = Part("HairTie", rigid("Head"))
-    axis = (spine[1] - spine[0]).normalized()
-    a1 = axis.cross(Vector((1, 0, 0))).normalized()
-    a2 = axis.cross(a1).normalized()
+    centre = base + n_bun * 0.010
     rows = []
-    for i in range(16):
-        u = TAU * i / 16
-        cen = TIE + axis * 0.012 + (a1 * math.cos(u) + a2 * math.sin(u)) * 0.026
-        radial = (a1 * math.cos(u) + a2 * math.sin(u))
-        rows.append([cen + (radial * math.cos(TAU * j / 8) + axis * math.sin(TAU * j / 8)) * 0.010 for j in range(8)])
+    for i in range(24):
+        u = TAU * i / 24
+        radial = t1 * math.cos(u) + t2 * math.sin(u)
+        minor = 0.014 * (1 + 0.28 * math.sin(7 * u))
+        cen = centre + radial * 0.050
+        rows.append([cen + (radial * math.cos(TAU * j / 8) + n_bun * math.sin(TAU * j / 8)) * minor for j in range(8)])
     rows.append(rows[0])
     grid_part(tie, rows, lambda i, j, fi, fj: swatch_uv("tie"), closed=True)
     PARTS.append(tie)
+
+    # curly wisps: one long ringlet in front of each ear, baby curls on the hairline and nape
+    wisps = Part("HairCurls", rigid("Head"))
+    for s in (1, -1):
+        st = head_point(20, s * 84, 1.04)
+        helix(wisps, st, (s * 0.25, -0.30, -1.0), 0.11, 0.011, 3.0, 0.0050)
+        st = head_point(24, s * 70, 1.05)
+        helix(wisps, st, (s * 0.2, -0.6, -1.0), 0.05, 0.008, 1.8, 0.0040)
+        for lo, ln in ((9 if s > 0 else 22, 0.022), (41 if s > 0 else 33, 0.016)):
+            la = hairline_lat(s * lo)
+            st = head_point(la + 2, s * lo, 1.02)
+            helix(wisps, st, head_normal(la, s * lo) * 0.5 + Vector((s * 0.3, 0, -0.7)), ln, 0.005, 1.2, 0.0028)
+        for lo in (150, 168):
+            la = hairline_lat(s * lo)
+            st = head_point(la + 2, s * lo, 1.04)
+            helix(wisps, st, (s * 0.2, 0.3, -1.0), 0.04, 0.008, 1.8, 0.0040)
+    PARTS.append(wisps)
 
 
 # ----------------------------------------------------------------------------
@@ -541,18 +582,18 @@ def build_hair():
 # ----------------------------------------------------------------------------
 def build_body():
     neck = Part("Neck", lambda p: seg_blend(p, ["UpperChest", "Neck", "Head"], sigma=0.02))
-    tube(neck, [(0, 0.0, 1.12), (0, 0.005, 1.22), (0, 0.012, 1.33)], [0.043, 0.040, 0.042], sections=14, samples=10)
+    tube(neck, [(0, 0.0, 1.12), (0, 0.005, 1.22), (0, 0.012, 1.31)], [0.050, 0.048, 0.050], sections=14, samples=10)
     PARTS.append(neck)
     for side, s in (("Left", 1), ("Right", -1)):
         arm = Part(side + "Arm", lambda p, side=side: seg_blend(
             p, [side + "Shoulder", side + "UpperArm", side + "LowerArm", side + "Hand"], sigma=0.022))
         xs = [0.11, 0.20, 0.30, 0.36, 0.42, 0.50, 0.555]
-        rs = [0.044, 0.042, 0.036, 0.033, 0.034, 0.029, 0.026]
+        rs = [0.052, 0.050, 0.044, 0.040, 0.041, 0.035, 0.031]
         tube(arm, [(s * x, 0, 1.155) for x in xs], rs, sections=12, samples=24)
         PARTS.append(arm)
         hand = Part(side + "HandMesh", lambda p, side=side: seg_blend(p, [side + "LowerArm", side + "Hand"], sigma=0.01))
-        ellipsoid(hand, (s * 0.585, 0, 1.153), (0.036, 0.033, 0.016), rings=8, sections=12)
-        ellipsoid(hand, (s * 0.630, -0.002, 1.150), (0.030, 0.031, 0.013), rings=8, sections=12)
+        ellipsoid(hand, (s * 0.585, 0, 1.153), (0.040, 0.037, 0.020), rings=8, sections=12)
+        ellipsoid(hand, (s * 0.630, -0.002, 1.150), (0.032, 0.034, 0.016), rings=8, sections=12)
         tube(hand, [(s * 0.572, -0.022, 1.156), (s * 0.594, -0.044, 1.154), (s * 0.612, -0.054, 1.152)],
              [0.012, 0.011, 0.008], sections=8, samples=8)
         PARTS.append(hand)
@@ -560,7 +601,7 @@ def build_body():
             p, ["Hips", side + "UpperLeg", side + "LowerLeg", side + "Foot"], sigma=0.025))
         pts = [(s * 0.075, 0, 0.87), (s * 0.082, -0.003, 0.64), (s * 0.085, -0.008, 0.44),
                (s * 0.085, 0.004, 0.32), (s * 0.085, 0.0, 0.12), (s * 0.085, 0.0, 0.055)]
-        tube(leg, pts, [0.068, 0.060, 0.047, 0.054, 0.035, 0.033], sections=12, samples=20)
+        tube(leg, pts, [0.074, 0.068, 0.054, 0.062, 0.041, 0.037], sections=12, samples=20)
         PARTS.append(leg)
 
 
@@ -626,7 +667,7 @@ def build_shoes():
         for k in range(7):
             a = math.radians(-20 + 220 * k / 6)
             pts.append(Vector((s * 0.085 + math.cos(a) * 0.047, -0.012 + 0.004 * math.sin(a), 0.045 + math.sin(a) * 0.040)))
-        tube(strap, pts, [0.006] * 7, sections=6, samples=14, uv_mode=("swatch", "belt"), flat=0.5,
+        tube(strap, pts, [0.0075] * 7, sections=6, samples=14, uv_mode=("swatch", "strap"), flat=0.5,
              up_hint=(0, 1, 0))
         ellipsoid(strap, (s * 0.135, -0.012, 0.050), (0.008, 0.006, 0.008), rings=6, sections=8,
                   uv_fn=lambda d: swatch_uv("button"))
@@ -639,15 +680,15 @@ def build_shoes():
 # ----------------------------------------------------------------------------
 PROFILE = [  # z, rx, ry, exponent
     (1.222, 0.047, 0.045, 2.0), (1.212, 0.070, 0.062, 2.0), (1.198, 0.105, 0.074, 2.2),
-    (1.180, 0.140, 0.080, 2.6), (1.160, 0.162, 0.084, 3.0), (1.140, 0.168, 0.087, 3.0),
-    (1.110, 0.162, 0.092, 2.6), (1.070, 0.150, 0.092, 2.3), (1.030, 0.136, 0.086, 2.1),
+    (1.180, 0.132, 0.080, 2.6), (1.160, 0.145, 0.084, 2.8), (1.140, 0.150, 0.088, 2.8),
+    (1.110, 0.152, 0.094, 2.5), (1.070, 0.150, 0.092, 2.3), (1.030, 0.136, 0.086, 2.1),
     (0.990, 0.125, 0.080, 2.0), (0.965, 0.124, 0.080, 2.0), (0.940, 0.135, 0.092, 2.0),
-    (0.900, 0.165, 0.118, 2.0), (0.840, 0.205, 0.153, 2.0), (0.760, 0.245, 0.190, 2.0),
-    (0.680, 0.278, 0.222, 2.0), (0.600, 0.300, 0.245, 2.0), (0.535, 0.312, 0.257, 2.0),
+    (0.900, 0.160, 0.115, 2.0), (0.840, 0.192, 0.145, 2.0), (0.760, 0.222, 0.175, 2.0),
+    (0.680, 0.246, 0.198, 2.0), (0.600, 0.262, 0.214, 2.0), (0.535, 0.270, 0.222, 2.0),
 ]
-DRESS_SEG = 50
+DRESS_SEG = 60
 SEAM = math.pi / 2  # UV seam under the left arm (not visible from front/back camera)
-FOLDS = 10
+FOLDS = 15
 
 
 def dress_ring_params(n_rows=28):
@@ -672,7 +713,7 @@ def superellipse(theta, rx, ry, n):
 
 
 def fold_amp(z):
-    return 0.055 * smoothstep(0.93, 0.60, z)
+    return 0.060 * smoothstep(0.95, 0.70, z)
 
 
 def dress_point(theta, z, rx, ry, n, push=0.0):
@@ -734,9 +775,9 @@ def build_dress():
         ring = []
         for j in range(cols):
             phase = (j % per) / per
-            scal = 0.008 * abs(math.sin(math.pi * 2 * phase)) * t
-            z = z_h + 0.006 - (0.036 + scal) * t
-            ring.append(dress_point(th[j], z, rx_h, ry_h, n_h, push=0.012 + 0.03 * t))
+            scal = 0.011 * abs(math.sin(math.pi * 2 * phase)) * t
+            z = z_h + 0.006 - (0.050 + scal) * t
+            ring.append(dress_point(th[j], z, rx_h, ry_h, n_h, push=0.012 + 0.06 * t + 0.025 * t * math.sin(TAU * phase)))
         hrows.append(ring)
 
     def huv(i, j, fi, fj):
@@ -776,7 +817,7 @@ def build_dress():
         for j, a in enumerate(th_c):
             ad = min(a, TAU - a)  # angular distance from front
             lobe = math.exp(-((ad - 0.55) / 0.55) ** 2)
-            width = (0.030 + 0.045 * lobe) * (smoothstep(gap, 0.40, ad) ** 0.5 * 0.8 + 0.2)
+            width = (0.034 + 0.062 * lobe) * (smoothstep(gap, 0.40, ad) ** 0.5 * 0.8 + 0.2)
             phase = ((j % per_c) / per_c) if j < colsc - 1 else 0.0
             width += 0.006 * abs(math.sin(math.pi * 2 * phase)) * t
             p = surface_at(a, 0.004 + width * t)
@@ -810,61 +851,15 @@ def build_dress():
              uv_mode=("swatch", "belt"), flat=0.35, up_hint=(0, 1, 0))
     PARTS.append(belt)
 
-    # ---- puff sleeves + lace cuffs
-    for side, s in (("Left", 1), ("Right", -1)):
-        sl = Part(side + "Sleeve", lambda p, side=side: seg_blend(p, [side + "Shoulder", side + "UpperArm"], sigma=0.035),
-                  solidify=0.004)
-        prof_x = [0.112, 0.13, 0.15, 0.17, 0.19, 0.21, 0.225, 0.238, 0.246]
-        prof_r = [0.050, 0.062, 0.071, 0.075, 0.074, 0.069, 0.062, 0.054, 0.049]
-        nsec = 24
-        rows = []
-        for xi, r in zip(prof_x, prof_r):
-            bump = math.sin(math.pi * (xi - 0.112) / (0.246 - 0.112))
-            ring = []
-            for j in range(nsec):
-                a = -math.pi / 2 + TAU * j / nsec  # seam on the underside
-                rr = r * (1 + 0.06 * math.sin(12 * a) * bump)
-                ring.append(Vector((s * xi, rr * math.cos(a), 1.162 + rr * math.sin(a))))
-            rows.append(ring)
-        vl = [0.0]
-        for i in range(1, len(rows)):
-            vl.append(vl[-1] + sum((rows[i][j] - rows[i - 1][j]).length for j in range(nsec)) / nsec)
-        ul = []
-        for ring in rows:
-            acc = [0.0]
-            for j in range(nsec):
-                acc.append(acc[-1] + (ring[(j + 1) % nsec] - ring[j]).length)
-            ul.append(acc)
-        x0, y0, x1, y1 = R_SLEEVE
-        base_y = y0 + (30 if s > 0 else 280)
-
-        def suv(i, j, fi, fj, ul=ul, vl=vl, base_y=base_y):
-            return ((x0 + 256 + (ul[i][j] - ul[i][-1] / 2) * PPM) / TEX, (base_y + vl[i] * PPM) / TEX)
-
-        grid_part(sl, rows, suv, closed=True)
-        PARTS.append(sl)
-
-        cuff = Part(side + "Cuff", rigid(side + "UpperArm"), solidify=0.002)
-        n_seg_k, per_k = 5, 6
-        colsk = n_seg_k * per_k
-        crow = []
-        for i in range(3):
-            t = i / 2
-            ring = []
-            for j in range(colsk):
-                a = -math.pi / 2 + TAU * j / colsk
-                phase = (j % per_k) / per_k
-                xi = 0.240 + (0.020 + 0.004 * abs(math.sin(math.pi * 2 * phase))) * t
-                rr = 0.050 + 0.004 * t
-                ring.append(Vector((s * xi, rr * math.cos(a), 1.160 + rr * math.sin(a))))
-            crow.append(ring)
-
-        def kuv(i, j, fi, fj):
-            local = (j - fj // per_k * per_k) / per_k
-            return region_uv(R_LACE, local, 1 - i / 2)
-
-        grid_part(cuff, crow, kuv, closed=True)
-        PARTS.append(cuff)
+    # ---- small pearl button + slit at the front of the bodice (sleeveless dress: no sleeves)
+    btn = Part("Button", lambda p: {"UpperChest": 1.0})
+    pz = 1.150
+    front = dress_point(0.0, pz, *[float(np.interp(pz, [q[0] for q in PROFILE][::-1], [q[k] for q in PROFILE][::-1])) for k in (1, 2, 3)])
+    ellipsoid(btn, front + Vector((0, -0.006, 0)), (0.0075, 0.005, 0.0075), rings=6, sections=10,
+              uv_fn=lambda d: swatch_uv("button"))
+    slit = [dress_point(0.0, z, *[float(np.interp(z, [q[0] for q in PROFILE][::-1], [q[k] for q in PROFILE][::-1])) for k in (1, 2, 3)]) + Vector((0, -0.002, 0)) for z in (1.140, 1.125, 1.110)]
+    tube(btn, slit, [0.0016, 0.0016, 0.0008], sections=4, samples=6, uv_mode=("swatch", "belt"))
+    PARTS.append(btn)
 
 
 # ----------------------------------------------------------------------------
@@ -972,16 +967,16 @@ def paint_atlas(path):
     v = (Y - y0 - 6) / (y1 - y0 - 12)
     img[y0:y1, x0:x1] = col((250, 248, 243))
     blend(R_EYE, smoothstep_np(0.70, 1.0, v) * 0.35, (150, 130, 125))
-    di = np.sqrt(((u - 0.5) / 0.36) ** 2 + ((v - 0.47) / 0.42) ** 2)
+    di = np.sqrt(((u - 0.5) / 0.43) ** 2 + ((v - 0.48) / 0.47) ** 2)
     iris_col = np.stack([lerp_np(np.array(c0) / 255, np.array(c1) / 255, np.clip(v, 0, 1)) for c0, c1 in
                          [((150, 96, 58), (66, 38, 28))]], 0)[0]
     m = np.clip((1 - di) * 40, 0, 1)
     sub = img[y0:y1, x0:x1]
     sub[:] = sub * (1 - m[..., None]) + iris_col * m[..., None]
     blend(R_EYE, np.clip((di - 0.86) * 20, 0, 1) * m, (40, 24, 18))
-    dp = np.sqrt(((u - 0.5) / 0.17) ** 2 + ((v - 0.47) / 0.21) ** 2)
+    dp = np.sqrt(((u - 0.5) / 0.17) ** 2 + ((v - 0.48) / 0.19) ** 2)
     blend(R_EYE, np.clip((1 - dp) * 30, 0, 1), (22, 15, 12))
-    for (hu, hv, hr) in ((0.63, 0.63, 0.10), (0.39, 0.33, 0.05)):
+    for (hu, hv, hr) in ((0.62, 0.64, 0.075), (0.40, 0.34, 0.035)):
         dh = np.sqrt((u - hu) ** 2 + (v - hv) ** 2)
         blend(R_EYE, np.clip((hr - dh) * 120, 0, 1), (255, 255, 255))
 
@@ -992,8 +987,17 @@ def paint_atlas(path):
     v = (Y - y0 - 6) / (y1 - y0 - 12)
     base = col("shoe")
     img[y0:y1, x0:x1] = base * (0.88 + 0.25 * np.clip(v, 0, 1))[..., None]
-    stitch = (np.abs(v - 0.26) < 0.012) & ((np.floor(u * 40) % 2) == 0)
-    blend(R_SHOE, stitch.astype(np.float32) * 0.8, (170, 140, 122))
+    # woven / perforated leather (diamond lattice) as on the reference sandals
+    gu, gv = u * 46, v * 23
+    du = np.abs((gu + gv) % 1 - 0.5)
+    dv = np.abs((gu - gv) % 1 - 0.5)
+    holes = np.clip((0.16 - np.sqrt((du - 0.5) ** 2 + (dv - 0.5) ** 2) * 0.5) * 40, 0, 1)
+    weave = np.clip(1 - np.minimum(du, dv) * 9, 0, 1) * 0.35
+    blend(R_SHOE, weave * (v > 0.22), (120, 92, 82))
+    blend(R_SHOE, holes * (v > 0.22) * 0.7, (95, 70, 62))
+    blend(R_SHOE, smoothstep_np(0.80, 0.86, v), COL["strap"])  # cream top edge
+    stitch = (np.abs(v - 0.21) < 0.012) & ((np.floor(u * 40) % 2) == 0)
+    blend(R_SHOE, stitch.astype(np.float32) * 0.8, (220, 205, 190))
 
     # write
     lin = srgb_to_linear(np.clip(img, 0, 1) * 255.0)
@@ -1058,6 +1062,8 @@ def assemble(material):
         bpy.data.meshes.remove(me)
     me = bpy.data.meshes.new("Heroine_Mesh")
     bm.to_mesh(me)
+    for v in me.vertices:
+        v.co = body_remap(v.co)
     bm.free()
     assert len(me.vertices) == len(weights), (len(me.vertices), len(weights))
     me.materials.append(material)
@@ -1104,7 +1110,7 @@ def make_armature():
     for name in order:
         h, t, p = BONES[name]
         eb = arm_data.edit_bones.new(name)
-        eb.head, eb.tail = Vector(h), Vector(t)
+        eb.head, eb.tail = body_remap(h), body_remap(t)
         eb.roll = 0.0
         ebs[name] = eb
     for name in order:
@@ -1137,7 +1143,9 @@ def apply_pose(arm, pose, hips_offset=(0, 0, 0)):
         pb.rotation_quaternion = Quaternion()
         pb.location = Vector()
     for name, spec in pose.items():
-        pb = arm.pose.bones[name]
+        pb = arm.pose.bones.get(name)
+        if pb is None:  # e.g. legacy ponytail keys: the curly bun is rigid on the head
+            continue
         R = pb.bone.matrix_local.to_3x3()
         Q = q_from(spec).to_matrix()
         pb.rotation_quaternion = (R.inverted() @ Q @ R).to_quaternion()
@@ -1314,12 +1322,12 @@ def build_actions(arm):
                              arm_p(64, -40, 20), arm_p(33, 50, 36)))
     keys = [(0, *run_pose(0.0))]
     keys.append((4, merge({"Spine": [("X", 4)], "Neck": [("X", 4)]},
-                          side_pose(leg(50, 50, 0), leg(10, 90, 20), arm_p(60, -20, 40), arm_p(50, 30, 40))), (0, 0, -0.22)))
-    keys.append((8, slide, (0, -0.06, -0.46)))
-    keys.append((16, slide2, (0, -0.06, -0.455)))
-    keys.append((24, slide, (0, -0.06, -0.46)))
+                          side_pose(leg(50, 50, 0), leg(10, 90, 20), arm_p(60, -20, 40), arm_p(50, 30, 40))), (0, 0, -0.17)))
+    keys.append((8, slide, (0, -0.05, -0.345)))
+    keys.append((16, slide2, (0, -0.05, -0.34)))
+    keys.append((24, slide, (0, -0.05, -0.345)))
     keys.append((28, merge({"Spine": [("X", 12)]},
-                           side_pose(leg(40, 70, 0), leg(20, 100, 10), arm_p(65, -20, 60), arm_p(65, 20, 60))), (0, 0, -0.18)))
+                           side_pose(leg(40, 70, 0), leg(20, 100, 10), arm_p(65, -20, 60), arm_p(65, 20, 60))), (0, 0, -0.14)))
     keys.append((32, *run_pose(0.0)))
     acts.append(bake_action(arm, "Slide", keys, False))
 
@@ -1492,8 +1500,8 @@ def main():
         # turntable of the idle pose
         arm.animation_data.action = bpy.data.actions["Idle"]
         shots = []
-        for k, (eye, tgt) in enumerate([((0.0, -4.6, 1.05), (0, 0, 0.88)), ((2.6, -3.7, 1.25), (0, 0, 0.88)),
-                                        ((0.0, 4.6, 1.15), (0, 0, 0.88)), ((-4.6, 0.0, 1.05), (0, 0, 0.88))]):
+        for k, (eye, tgt) in enumerate([((0.0, -4.0, 0.95), (0, 0, 0.76)), ((2.3, -3.2, 1.10), (0, 0, 0.76)),
+                                        ((0.0, 4.0, 1.0), (0, 0, 0.76)), ((-4.0, 0.0, 0.95), (0, 0, 0.76))]):
             sc.frame_set(0)
             look_at(cam, eye, tgt)
             p = os.path.join(tmp, f"turn_{k}.png")
@@ -1502,7 +1510,7 @@ def main():
         montage(shots, 4, os.path.join(OUT_DOC, "heroine_turnaround.jpg"))
         # face close-up
         sc.frame_set(0)
-        look_at(cam, (0.35, -1.6, 1.50), (0, 0, 1.44))
+        look_at(cam, (0.30, -1.35, 1.27), (0, 0, 1.22))
         render(os.path.join(OUT_DOC, "heroine_face.png"), (800, 800))
         # T-pose (rig rest pose)
         arm.animation_data.action = None

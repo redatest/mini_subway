@@ -52,4 +52,6 @@ Créer ou associer un projet Unity 3D à ce dépôt, puis conserver la structure
 
 Après ouverture dans Unity et compilation des scripts, utiliser le menu **Mini Subway > Créer la scène d'accueil** (il prépare aussi l'héroïne : matériau, Animator Controller, prefab). La scène générée est Assets/Scenes/MainMenu.unity.
 
+Construire l'APK : voir [docs/BUILD_ANDROID.md](docs/BUILD_ANDROID.md).
+
 Voir [CLAUDE.md](CLAUDE.md), [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) et [docs/HOME_MENU.md](docs/HOME_MENU.md).
